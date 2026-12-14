@@ -58,15 +58,28 @@
       --terracotta: #F0885A;
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; background: var(--bg); }
     body {
       margin: 0;
-      background: var(--bg);
+      position: relative;
+      isolation: isolate;
+      background: transparent;
       color: var(--ink-body);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 15.5px;
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
+    }
+    #ascii-ocean {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+    @media print, (forced-colors: active) {
+      #ascii-ocean { display: none; }
     }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -434,6 +447,7 @@
   </style>
 </head>
 <body>
+  <canvas id="ascii-ocean" aria-hidden="true"></canvas>
   <header class="s-nav">
     <div class="s-nav__inner">
       <a class="s-brand" href="{{ base_path }}/">YUNTAO LI</a>
@@ -456,5 +470,6 @@
       <span><a href="mailto:yli17@ufl.edu">yli17@ufl.edu</a> · <a href="https://scholar.google.com/citations?user=_RzS3uMAAAAJ&hl=en">Google Scholar</a> · <a href="https://github.com/929937690">GitHub</a></span>
     </footer>
   </main>
+  <script src="{{ base_path }}/assets/js/ascii-ocean.js" defer></script>
 </body>
 </html>
