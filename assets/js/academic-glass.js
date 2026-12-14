@@ -201,7 +201,7 @@
     const pCtx = polyCanvas.getContext('2d');
     const TAU = Math.PI * 2;
 
-    let phase = 1.25;
+    let phase = 0.90;
     let rafId = 0;
     let lastTs = 0;
 
@@ -224,60 +224,56 @@
     }
 
     // Seamless Infinite 3D Autonomous Driving World (84 x 44 logical viewport):
-    // Calm, early-planning trajectory (wide Gaussian overtaking window) over monotonic
-    // world coordinates with smooth horizon fade-in and zero resets.
+    // 3 marked lanes (centers at -1.60, 0.00, +1.60; dividers at -0.80, +0.80).
+    // Ego completes a full C^2 quintic lane change into an adjacent lane center well
+    // before reaching each slower vehicle (by ds = 4.4) and passes straight in-lane.
     function drawAvWorld(inkRgb, accentRgb, warmRgb, safeRgb, dark) {
       const W = 84, H = 44;
       const sEgo = phase * 4.2;
       const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const mod = (n, m) => ((n % m) + m) % m;
 
       function roadCurve(s) {
-        return 0.84 * Math.sin(s * 0.13) + 0.28 * Math.cos(s * 0.08);
+        return 0.78 * Math.sin(s * 0.13) + 0.26 * Math.cos(s * 0.08);
       }
 
-      // Infinite world-coordinate overtaken traffic stream (wide 32-unit spacing)
-      const LEAD_SPACING = 32.0;
-      const sRelLead = sEgo * 0.35;
-      const kLeadBase = Math.floor((sRelLead - 3.0) / LEAD_SPACING);
+      // 4-step full-lane cycle: Center (0.00) -> Left (-1.60) -> Center (0.00) -> Right (+1.60)
+      const LANE_SEQ = [0.0, -1.60, 0.0, 1.60];
+      const REL_SPEED = 0.42;
+      const LEAD_SPACING = 20.5;
+      const INIT_OFFSET = 11.8;
+      const LC_START_DS = 10.0;
+      const LC_END_DS = 4.4;
+      const LC_SPAN = LC_START_DS - LC_END_DS;
+      const sRelLead = sEgo * REL_SPEED;
+
+      function lanePlanAt(r) {
+        const u = (r - (INIT_OFFSET - LC_START_DS)) / LEAD_SPACING;
+        const k = Math.floor(u);
+        const t = clamp01(((u - k) * LEAD_SPACING) / LC_SPAN);
+        const s5 = t * t * t * (t * (t * 6 - 15) + 10);
+        const fromLane = LANE_SEQ[mod(k, 4)];
+        const toLane = LANE_SEQ[mod(k + 1, 4)];
+        return fromLane + (toLane - fromLane) * s5;
+      }
+
+      // Infinite world-coordinate traffic streams, every car centered in its marked lane
+      const kLeadBase = Math.floor((sRelLead - INIT_OFFSET) / LEAD_SPACING);
       const activeLeadCars = [];
-      for (let k = kLeadBase - 1; k <= kLeadBase + 2; k++) {
-        const ds = k * LEAD_SPACING - sRelLead + 15.0;
-        const lat = (((k % 2) + 2) % 2 === 0) ? 0.84 : -0.78;
-        activeLeadCars.push({ k, ds, lat, sWorld: sEgo + ds });
-      }
-
-      // Infinite world-coordinate outer-lane traffic stream
-      const FAR_SPACING = 36.0;
-      const sRelFar = sEgo * 0.56 + 9.0;
-      const kFarBase = Math.floor((sRelFar - 3.0) / FAR_SPACING);
       const activeFarCars = [];
-      for (let j = kFarBase - 1; j <= kFarBase + 2; j++) {
-        const ds = j * FAR_SPACING - sRelFar + 19.0;
-        const lat = (((j % 2) + 2) % 2 === 0) ? -1.64 : 1.64;
-        const conflict = activeLeadCars.some(
-          (c) => Math.abs(c.ds - ds) < 6.0 && Math.sign(c.lat) === Math.sign(lat)
-        );
-        if (!conflict) activeFarCars.push({ ds, lat });
+      for (let k = kLeadBase - 1; k <= kLeadBase + 3; k++) {
+        const ds = k * LEAD_SPACING - sRelLead + INIT_OFFSET;
+        const m4 = mod(k, 4);
+        activeLeadCars.push({ k, ds, lat: LANE_SEQ[m4] });
+        activeFarCars.push({ ds: ds - 6.5, lat: m4 < 2 ? 1.60 : -1.60 });
       }
 
-      // Calm, early, chauffeur-smooth lane-planning trajectory (sigma = 6.2)
-      function egoPlanLat(s) {
-        let lat = 0.06 * Math.sin(s * 0.06);
-        for (const car of activeLeadCars) {
-          const u = (s - (car.sWorld - 1.2)) / 6.2;
-          const w = Math.exp(-u * u);
-          const safeTarget = car.lat > 0 ? -0.76 : 0.80;
-          lat += (safeTarget - lat) * w;
-        }
-        return lat;
-      }
-
-      const egoLat = egoPlanLat(sEgo);
-      const egoSteer = (egoPlanLat(sEgo + 0.5) - egoPlanLat(sEgo - 0.5)) / 1.0;
+      const egoLat = lanePlanAt(sRelLead);
+      const corridorSlope = (lanePlanAt(sRelLead + 0.6) - egoLat) / 0.6;
       const c0 = roadCurve(sEgo);
       const dc0 = (roadCurve(sEgo + 0.3) - roadCurve(sEgo - 0.3)) / 0.6;
-      const camLat = egoLat * 0.68;
-      const bank = -egoSteer * 0.024;
+      const camLat = egoLat * 0.78;
+      const bank = -corridorSlope * 0.022;
       const cosB = Math.cos(bank), sinB = Math.sin(bank);
       const horizonY = 13.0;
       const camZ = 1.72;
@@ -343,7 +339,7 @@
       }
 
       // 3. Curving 3-Lane 3D Boulevard surface, curbs, and scrolling lane dashes
-      const roadHalf = 2.42;
+      const roadHalf = 2.40;
       const roadLeft = [], roadRight = [];
       for (let ds = -1.9; ds <= 20.5; ds += 0.85) {
         const pl = proj(ds, -roadHalf, 0);
@@ -423,9 +419,9 @@
 
       // 5. Verified ProbStar 3D Safe Reachable Corridor & Timed Confidence Ellipses
       const tubeL = [], tubeR = [];
-      for (let ds = 0.45; ds <= 12.0; ds += 0.55) {
-        const cLat = egoPlanLat(sEgo + ds);
-        const halfW = 0.48 + ds * 0.022;
+      for (let ds = 0.45; ds <= 10.4; ds += 0.52) {
+        const cLat = lanePlanAt(sRelLead + ds);
+        const halfW = 0.42 + ds * 0.017;
         const pl = proj(ds, cLat - halfW, 0.03);
         const pr = proj(ds, cLat + halfW, 0.03);
         if (pl && pr) {
@@ -447,11 +443,11 @@
         pCtx.stroke();
       }
       // Scrolling timed ProbStar reachable-set ellipses flowing smoothly along the safe tube
-      const ellOff = (sEgo * 0.55) % 2.4;
-      for (let rDs = 1.4 + ellOff; rDs <= 11.0; rDs += 2.4) {
-        const eFade = Math.sin(clamp01((rDs - 0.8) / 10.4) * Math.PI);
-        const cLat = egoPlanLat(sEgo + rDs);
-        const halfW = 0.48 + rDs * 0.022;
+      const ellOff = (sEgo * 0.55) % 2.3;
+      for (let rDs = 1.3 + ellOff; rDs <= 9.9; rDs += 2.3) {
+        const eFade = Math.sin(clamp01((rDs - 0.8) / 9.4) * Math.PI);
+        const cLat = lanePlanAt(sRelLead + rDs);
+        const halfW = 0.42 + rDs * 0.017;
         pCtx.beginPath();
         let started = false;
         for (let k = 0; k <= 18; k++) {
@@ -605,7 +601,7 @@
       sceneDrawables.push({
         depth: 0,
         render() {
-          const yaw = egoSteer * 0.22;
+          const yaw = Math.atan(corridorSlope) * 0.46;
           const cy = Math.cos(yaw), sy = Math.sin(yaw);
           function egoPt(lx, ly, lz) {
             return proj(lx * cy - ly * sy, egoLat + lx * sy + ly * cy, lz);
@@ -909,95 +905,95 @@
     function buildSearchIndex() {
       if (searchIndex.length) return;
 
-      // Education (prioritized near top for institutional/degree lookups like "UF", "UNL", "UNK", "Ph.D.")
-      document.querySelectorAll('.edu-row').forEach((el) => {
-        const date = el.querySelector('.edu-date')?.textContent.trim() || '';
-        const title = el.querySelector('.edu-title')?.textContent.trim() || '';
-        const meta = el.querySelector('.edu-meta')?.textContent.trim() || '';
-        if (title) {
+      // Traverse page entries in exact top-to-bottom DOM order:
+      // About -> News -> Publications -> Open-Source Tools -> Education -> Service
+      const selector = [
+        '#about .biography',
+        '.news-entry',
+        '.wrs-pub',
+        '.project-row',
+        '.edu-row',
+        '.service-row'
+      ].join(', ');
+
+      document.querySelectorAll(selector).forEach((el) => {
+        if (el.matches('#about .biography')) {
+          const bioText = el.textContent.replace(/\s+/g, ' ').trim();
           searchIndex.push({
-            kind: `Education · ${date}`,
-            title,
-            sub: meta,
-            haystack: expandSearchAliases(`${date} ${title} ${meta} education degree phd ph.d. bs b.s.`),
+            kind: 'About',
+            title: 'Yuntao Li — Ph.D. Student at University of Florida (UF · CISE · V2LA Lab)',
+            sub: 'Formal Methods, Reachability Analysis, Runtime Verification, Robotics & Autonomy',
+            haystack: expandSearchAliases(`${bioText} about bio profile v2la toyota`),
             element: el
           });
-        }
-      });
-
-      // Biography / About
-      const bioEl = document.querySelector('#about .biography');
-      if (bioEl) {
-        const bioText = bioEl.textContent.replace(/\s+/g, ' ').trim();
-        searchIndex.push({
-          kind: 'About',
-          title: 'Yuntao Li — Ph.D. Student at University of Florida (UF · CISE · V2LA Lab)',
-          sub: 'Formal Methods, Reachability Analysis, Runtime Verification, Robotics & Autonomy',
-          haystack: expandSearchAliases(`${bioText} about bio profile v2la toyota`),
-          element: bioEl
-        });
-      }
-
-      document.querySelectorAll('.wrs-pub').forEach((el) => {
-        const title = el.querySelector('.papertitle')?.textContent.trim() || '';
-        const badges = Array.from(el.querySelectorAll('.s-badge, .venue-badge'))
-          .map((b) => b.textContent.trim())
-          .join(' · ');
-        const badgePrimary = el.querySelector('.s-badge')?.textContent.trim() || '';
-        const authors = el.querySelector('.publication-authors')?.textContent.trim() || '';
-        const venue = el.querySelector('.wrs-pub__venue')?.textContent.trim() || '';
-        const summary = el.querySelector('.wrs-pub__summary')?.textContent.trim() || '';
-        if (title) {
-          searchIndex.push({
-            kind: badgePrimary || 'Paper',
-            title,
-            sub: summary || `${authors} — ${venue}`,
-            haystack: expandSearchAliases(`${title} ${badges} ${authors} ${venue} ${summary}`),
-            element: el
-          });
-        }
-      });
-
-      document.querySelectorAll('.project-row').forEach((el) => {
-        const name = el.querySelector('.project-row__name')?.textContent.trim() || '';
-        const role = el.querySelector('.project-row__role')?.textContent.trim() || '';
-        const desc = el.querySelector('.project-row__desc')?.textContent.trim() || '';
-        if (name) {
-          searchIndex.push({
-            kind: 'Tool',
-            title: `${name} (${role})`,
-            sub: desc,
-            haystack: expandSearchAliases(`${name} ${role} ${desc}`),
-            element: el
-          });
-        }
-      });
-
-      document.querySelectorAll('.news-entry').forEach((el) => {
-        const date = el.querySelector('.news-date-badge')?.textContent.trim() || '';
-        const body = el.querySelector('span')?.textContent.trim() || '';
-        if (body) {
-          searchIndex.push({
-            kind: `News · ${date}`,
-            title: body,
-            sub: 'Recent News',
-            haystack: expandSearchAliases(`${date} ${body}`),
-            element: el
-          });
-        }
-      });
-
-      document.querySelectorAll('.service-row').forEach((el) => {
-        const role = el.querySelector('dt')?.textContent.trim() || '';
-        const detail = el.querySelector('dd')?.textContent.replace(/\s+/g, ' ').trim() || '';
-        if (role) {
-          searchIndex.push({
-            kind: 'Service',
-            title: role,
-            sub: detail,
-            haystack: expandSearchAliases(`${role} ${detail}`),
-            element: el
-          });
+        } else if (el.matches('.news-entry')) {
+          const date = el.querySelector('.news-date-badge')?.textContent.trim() || '';
+          const body = el.querySelector('span')?.textContent.trim() || '';
+          if (body) {
+            searchIndex.push({
+              kind: `News · ${date}`,
+              title: body,
+              sub: 'Recent News',
+              haystack: expandSearchAliases(`${date} ${body} news`),
+              element: el
+            });
+          }
+        } else if (el.matches('.wrs-pub')) {
+          const title = el.querySelector('.papertitle')?.textContent.trim() || '';
+          const badges = Array.from(el.querySelectorAll('.s-badge, .venue-badge'))
+            .map((b) => b.textContent.trim())
+            .join(' · ');
+          const badgePrimary = el.querySelector('.s-badge')?.textContent.trim() || '';
+          const authors = el.querySelector('.publication-authors')?.textContent.trim() || '';
+          const venue = el.querySelector('.wrs-pub__venue')?.textContent.trim() || '';
+          const summary = el.querySelector('.wrs-pub__summary')?.textContent.trim() || '';
+          if (title) {
+            searchIndex.push({
+              kind: badgePrimary || 'Paper',
+              title,
+              sub: summary || `${authors} — ${venue}`,
+              haystack: expandSearchAliases(`${title} ${badges} ${authors} ${venue} ${summary} publication paper`),
+              element: el
+            });
+          }
+        } else if (el.matches('.project-row')) {
+          const name = el.querySelector('.project-row__name')?.textContent.trim() || '';
+          const role = el.querySelector('.project-row__role')?.textContent.trim() || '';
+          const desc = el.querySelector('.project-row__desc')?.textContent.trim() || '';
+          if (name) {
+            searchIndex.push({
+              kind: 'Tool',
+              title: `${name} (${role})`,
+              sub: desc,
+              haystack: expandSearchAliases(`${name} ${role} ${desc} tool software open-source`),
+              element: el
+            });
+          }
+        } else if (el.matches('.edu-row')) {
+          const date = el.querySelector('.edu-date')?.textContent.trim() || '';
+          const title = el.querySelector('.edu-title')?.textContent.trim() || '';
+          const meta = el.querySelector('.edu-meta')?.textContent.trim() || '';
+          if (title) {
+            searchIndex.push({
+              kind: `Education · ${date}`,
+              title,
+              sub: meta,
+              haystack: expandSearchAliases(`${date} ${title} ${meta} education degree phd ph.d. bs b.s.`),
+              element: el
+            });
+          }
+        } else if (el.matches('.service-row')) {
+          const role = el.querySelector('dt')?.textContent.trim() || '';
+          const detail = el.querySelector('dd')?.textContent.replace(/\s+/g, ' ').trim() || '';
+          if (role) {
+            searchIndex.push({
+              kind: 'Service',
+              title: role,
+              sub: detail,
+              haystack: expandSearchAliases(`${role} ${detail} service teaching mentoring`),
+              element: el
+            });
+          }
         }
       });
 
@@ -1051,13 +1047,13 @@
 
       filteredItems = tokens.length
         ? searchIndex.filter((item) => tokens.every((tok) => item.haystack.includes(tok)))
-        : searchIndex.slice(0, 8);
+        : searchIndex.slice();
 
       if (selectedIdx >= filteredItems.length) selectedIdx = 0;
       if (searchCount) {
         searchCount.textContent = tokens.length
           ? `${filteredItems.length} result${filteredItems.length === 1 ? '' : 's'}`
-          : 'Quick jump & papers';
+          : 'Page order · type to filter';
       }
 
       if (!filteredItems.length) {
