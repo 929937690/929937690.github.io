@@ -13,17 +13,20 @@
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
 
   const TAU = Math.PI * 2;
-  const CONTENT_WIDTH = 940;
-  const WIDE_BREAKPOINT = 1120;
+  const WIDE_MARGIN_EXTRA = 280;
   const MASK_WIDTH = 400;
   const MASK_HEIGHT = 210;
   const FRAME_INTERVAL_MS = 1000 / 25;
   const LIGHT_INK = '#216589';
   const DARK_INK = '#89D5FF';
+
+  function activeContentWidth() {
+    const col = document.getElementById('academic-content') || document.querySelector('.s-wrap');
+    return col ? Math.min(1120, Math.max(780, col.offsetWidth)) : 800;
+  }
 
   const ripples = [];
   let viewWidth = 0;
@@ -89,33 +92,33 @@
     return { length, direction, phase, glyphs, fontSize };
   }
 
-  // Keep full contrast in outer gutters and fade softly near the 960px reading column.
-  function marginOpacity(x) {
+  // Keep full contrast in outer gutters and fade softly near the reading column.
+  function marginOpacity(x, contentW) {
     const edgeDist = Math.min(x, viewWidth - x);
-    if (viewWidth < WIDE_BREAKPOINT) {
-      return 0.06 + 0.13 * clamp01(1 - edgeDist / (viewWidth * 0.25));
+    if (viewWidth < contentW + WIDE_MARGIN_EXTRA) {
+      return 0.06 + 0.14 * clamp01(1 - edgeDist / (viewWidth * 0.28));
     }
-    const gutter = Math.max(85, (viewWidth - CONTENT_WIDTH) / 2);
-    return 0.045 + 0.38 * clamp01((gutter + 45 - edgeDist) / 105);
+    const gutter = Math.max(85, (viewWidth - contentW) / 2);
+    return 0.05 + 0.39 * clamp01((gutter + 45 - edgeDist) / 105);
   }
 
-  function drawWhalePod(pod) {
+  function drawWhalePod(pod, contentW) {
     const { length: L, direction: dir, phase, glyphs, fontSize } = pod;
-    const compact = viewWidth < WIDE_BREAKPOINT;
-    const angle = clock * (dir > 0 ? 0.177 : 0.212) + (dir > 0 ? -2.08 : 1.06);
-    const margin = Math.max(110, (viewWidth - CONTENT_WIDTH) / 2);
-    const dx = margin * 0.26;
-    const dy = viewHeight * 0.275;
+    const compact = viewWidth < contentW + WIDE_MARGIN_EXTRA;
+    const angle = clock * (dir > 0 ? 0.24 : 0.28) + (dir > 0 ? -1.45 : 1.35);
+    const margin = Math.max(110, (viewWidth - contentW) / 2);
+    const dx = margin * 0.28;
+    const dy = viewHeight * 0.29;
     const along = margin * 0.51 + dx * Math.cos(angle);
 
     const cx = compact
-      ? ((clock * 22 + viewWidth * 0.24 + L * 0.5) % (viewWidth + L)) - L * 0.5
+      ? ((clock * 28 + viewWidth * 0.24 + L * 0.5) % (viewWidth + L)) - L * 0.5
       : (dir > 0 ? along : viewWidth - along);
     const cy = compact
-      ? viewHeight * (0.56 + 0.13 * Math.sin(clock * 0.46))
+      ? viewHeight * (0.56 + 0.14 * Math.sin(clock * 0.52))
       : viewHeight * 0.51 - dy * Math.sin(angle);
     const tilt = compact
-      ? 0.29 * Math.cos(clock * 0.46)
+      ? 0.29 * Math.cos(clock * 0.52)
       : Math.atan2(-dy * 0.57 * Math.cos(angle), -dx * Math.sin(angle));
 
     const cos = Math.cos(tilt);
@@ -130,7 +133,7 @@
       const px = cx + dir * (localX * cos - localY * sin);
       const py = cy + localX * sin + localY * cos;
 
-      ctx.globalAlpha = marginOpacity(px) * q.alpha;
+      ctx.globalAlpha = marginOpacity(px, contentW) * q.alpha;
       ctx.fillText(q.char, px, py);
     }
 
@@ -139,25 +142,26 @@
       const age = (clock * 0.24 + i * 0.143 + phase) % 1;
       const bx = cx + dir * L * (0.23 * cos + 0.13 * sin * dir - age * 0.1) + 5 * Math.sin(age * 11 + i);
       const by = cy + L * (0.23 * sin - 0.13 * cos * dir - 0.38 * age);
-      ctx.globalAlpha = marginOpacity(bx) * Math.sin(age * Math.PI) * 0.83;
+      ctx.globalAlpha = marginOpacity(bx, contentW) * Math.sin(age * Math.PI) * 0.83;
       ctx.fillText(i % 3 ? '°' : 'o', bx, by);
     }
   }
 
   function drawScene() {
+    const contentW = activeContentWidth();
     ctx.clearRect(0, 0, viewWidth, viewHeight);
     ctx.fillStyle = root.dataset.theme === 'dark' ? DARK_INK : LIGHT_INK;
     ctx.font = '12px ui-monospace, monospace';
 
     for (const m of motes) {
-      ctx.globalAlpha = marginOpacity(m.x) * 0.54;
+      ctx.globalAlpha = marginOpacity(m.x, contentW) * 0.54;
       const mx = m.x + 6 * Math.sin(clock * 0.4 + m.speed);
       const my = (((m.y - clock * m.speed) % viewHeight) + viewHeight) % viewHeight;
       ctx.fillText(m.char, mx, my);
     }
 
     for (const pod of pods) {
-      drawWhalePod(pod);
+      drawWhalePod(pod, contentW);
     }
 
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -194,12 +198,13 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const whaleLen = viewWidth < WIDE_BREAKPOINT
-      ? Math.min(210, viewWidth * 0.48)
-      : Math.min(345, Math.max(205, (viewWidth - CONTENT_WIDTH) * 0.48));
+    const contentW = activeContentWidth();
+    const whaleLen = viewWidth < contentW + WIDE_MARGIN_EXTRA
+      ? Math.min(215, viewWidth * 0.48)
+      : Math.min(345, Math.max(205, (viewWidth - contentW) * 0.48));
 
     pods = [createWhale(whaleLen, 1, 0)];
-    if (viewWidth >= WIDE_BREAKPOINT) {
+    if (viewWidth >= contentW + WIDE_MARGIN_EXTRA) {
       pods.push(createWhale(whaleLen * 0.81, -1, 2.7));
     }
 
@@ -228,32 +233,26 @@
   function syncPlayback() {
     window.cancelAnimationFrame(rafId);
     lastFrameTime = 0;
-    if (document.hidden) return;
     drawScene();
-    if (!reducedMotion.matches) {
-      rafId = window.requestAnimationFrame(stepAnimation);
-    }
+    rafId = window.requestAnimationFrame(stepAnimation);
   }
 
-  window.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (
-        reducedMotion.matches ||
-        e.button !== 0 ||
-        e.target.closest('a, button, summary, details, input, select, textarea, pre, .s-card, .s-pub, .s-news')
-      ) {
-        return;
-      }
-      if (ripples.length >= 4) ripples.shift();
-      ripples.push({ x: e.clientX, y: e.clientY, time: clock });
-    },
-    { passive: true }
-  );
+  function addOceanRipple(e) {
+    if (
+      e.pointerType === 'touch' ||
+      (typeof e.button === 'number' && e.button !== 0) ||
+      !(e.target instanceof Element) ||
+      e.target.closest('a, button, summary, details, input, select, textarea, pre, .module-box, .wrs-pub, .box-mode-dock')
+    ) {
+      return;
+    }
+    if (ripples.length >= 4) ripples.shift();
+    ripples.push({ x: e.clientX, y: e.clientY, time: clock });
+  }
 
+  window.addEventListener('pointerdown', addOceanRipple, { passive: true });
   window.addEventListener('resize', resizeCanvas);
   document.addEventListener('visibilitychange', syncPlayback);
-  reducedMotion.addEventListener('change', syncPlayback);
 
   const themeObserver = new MutationObserver(syncPlayback);
   themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme'] });

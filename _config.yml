@@ -24,6 +24,33 @@ scholar:
     - latex
   query: "@*"
 
+# Collapse / Show-all settings for News and Publications on the homepage
+collapse_settings:
+  news_default: "collapsed"          # "collapsed" (show top N) or "all"
+  news_limit: 4                      # Latest news items visible when collapsed
+  publications_default: "collapsed"  # "collapsed" (show top N per category) or "all"
+  publications_per_category: 2       # Latest papers per category visible when collapsed
+
+# Verified paper type & artifact-evaluation badges (from official proceedings PDFs)
+paper_badges:
+  tran2025starv:
+    - label: "Tool Paper"
+      kind: "neutral"
+    - label: "Artifact Available & Functional"
+      kind: "artifact"
+  tran2025probstartl:
+    - label: "Results Reproduced"
+      kind: "artifact"
+
+# Concise 1-line summaries displayed beneath each paper on the website
+paper_summaries:
+  li2026quantitative: "Exact and over-approximate ProbStar reachability for feedforward neural networks and closed-loop learning-enabled CPS under Gaussian uncertainty."
+  choi2025rnn: "Sparse star-set exact and relaxed reachability analysis for vanilla RNN, LSTM, and GRU networks without time-unrolling."
+  liu2025massive: "Krylov-subspace ProbStar reachability enabling quantitative temporal verification of linear systems up to 10,000 state dimensions."
+  tran2025starv: "Open-source Python toolbox unifying qualitative Star and quantitative ProbStar verification for deep neural networks and CPS."
+  tran2025probstartl: "Defines ProbStar Temporal Logic over discrete-time reachable traces to compute exact and bounded safety satisfaction probabilities."
+  pramanik2024perception: "Online RGB-D localization, Kalman trajectory prediction, and ProbStar reachability for real-time human-robot collision monitoring."
+
 # Reading & Exclusions
 include:
   - _pages

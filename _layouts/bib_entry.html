@@ -1,29 +1,54 @@
 {% include base_path %}
-{% assign flagship = key | scholar_is_flagship %}
 {% assign pdf_href = key | scholar_paper_pdf %}
-<div class="s-pub{% if flagship %} s-pub--featured{% endif %}">
-  <div class="s-pub__gutter">
-    {{ key | scholar_venue_badge }}
+{% assign summary = key | scholar_paper_summary %}
+{% if pdf_href != '' %}
+  {% if pdf_href contains '://' %}{% assign main_href = pdf_href %}{% else %}{% assign main_href = pdf_href | prepend: site.baseurl %}{% endif %}
+{% elsif entry.doi %}
+  {% assign main_href = entry.doi | prepend: 'https://doi.org/' %}
+{% else %}
+  {% assign main_href = '' %}
+{% endif %}
+<div class="wrs-pub">
+  <div class="wrs-pub__head">
+    {% if main_href != '' %}
+    <a class="paper-title" href="{{ main_href }}" target="_blank" rel="noopener"><span class="papertitle">{{ entry.title }}</span></a>
+    {% else %}
+    <span class="papertitle">{{ entry.title }}</span>
+    {% endif %}
+    <span class="wrs-venue-wrap">{{ key | scholar_venue_badge }}</span>
+    {{ key | scholar_extra_badges }}
   </div>
-  <div class="s-pub__body">
-    <div class="s-pub__title">
-      {{ entry.title }}
-      {% if key == 'tran2025starv' %}<span class="s-chip">Tool Paper</span>{% endif %}
-    </div>
-    <div class="s-pub__authors">{{ key | scholar_card_authors }}</div>
-    <div class="s-pub__meta">
-      <span>{{ key | scholar_card_venue }}</span>
-      {% if pdf_href != '' %}<a class="s-pill" href="{% if pdf_href contains '://' %}{{ pdf_href }}{% else %}{{ base_path }}{{ pdf_href }}{% endif %}">PDF ↗</a>{% endif %}
-      {% if entry.doi %}<a class="s-pill" href="https://doi.org/{{ entry.doi }}">DOI ↗</a>{% endif %}
-      {% if entry.url and entry.url != 'https://github.com/V2A2/StarV' %}<a class="s-pill" href="{{ entry.url }}">Link ↗</a>{% endif %}
-      {% if key == 'tran2025starv' %}<a class="s-pill" href="https://github.com/V2A2/StarV">Code ↗</a>{% endif %}
-      <details class="s-bib">
-        <summary class="s-pill">BibTeX</summary>
-        <div class="s-bib__box">
-          <button type="button" class="s-copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText);this.innerText='Copied!';setTimeout(()=>this.innerText='Copy',1500)">Copy</button>
-          <pre><code>{{ key | scholar_clean_bibtex }}</code></pre>
-        </div>
-      </details>
-    </div>
+  <div class="publication-authors">{{ key | scholar_card_authors }}</div>
+  <div class="wrs-pub__venue">{{ key | scholar_card_venue }}</div>
+  {% if summary != '' %}<p class="wrs-pub__summary">{{ summary }}</p>{% endif %}
+  <div class="wrs-pub__links">
+    {% assign has_prev = false %}
+    {% if pdf_href != '' %}
+      <a class="resource-link" target="_blank" rel="noopener" href="{% if pdf_href contains '://' %}{{ pdf_href }}{% else %}{{ site.baseurl }}{{ pdf_href }}{% endif %}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>PDF</a>
+      {% assign has_prev = true %}
+    {% endif %}
+    {% if entry.doi %}
+      {% if has_prev %}<span class="wrs-sep">/</span>{% endif %}
+      <a class="resource-link" target="_blank" rel="noopener" href="https://doi.org/{{ entry.doi }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>DOI</a>
+      {% assign has_prev = true %}
+    {% endif %}
+    {% if entry.url and entry.url != 'https://github.com/V2A2/StarV' %}
+      {% if has_prev %}<span class="wrs-sep">/</span>{% endif %}
+      <a class="resource-link" target="_blank" rel="noopener" href="{{ entry.url }}">Link</a>
+      {% assign has_prev = true %}
+    {% endif %}
+    {% if key == 'tran2025starv' %}
+      {% if has_prev %}<span class="wrs-sep">/</span>{% endif %}
+      <a class="resource-link" target="_blank" rel="noopener" href="https://github.com/V2A2/StarV"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Code</a>
+      {% assign has_prev = true %}
+    {% endif %}
+    {% if has_prev %}<span class="wrs-sep">/</span>{% endif %}
+    <details class="wrs-bib">
+      <summary class="resource-link"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>BibTeX</summary>
+      <div class="s-bib__box">
+        <button type="button" class="s-copy-btn" onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText);this.innerText='Copied!';setTimeout(()=>this.innerText='Copy',1500)">Copy</button>
+        <pre><code>{{ key | scholar_clean_bibtex }}</code></pre>
+      </div>
+    </details>
   </div>
 </div>

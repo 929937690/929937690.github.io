@@ -8,21 +8,43 @@ permalink: /publications/
 
 <p style="margin:0 0 18px;font-size:0.86rem;"><a href="{{ base_path }}/">← Back to Home</a></p>
 
-<section class="s-sec" style="margin-top:8px;">
-  <div class="s-flanked"><h1>Publications</h1></div>
-  <div class="s-pub-note-top">&ldquo;*&rdquo; indicates co-first authors · <a href="https://scholar.google.com/citations?user=_RzS3uMAAAAJ&hl=en">Google Scholar ↗</a></div>
+<section class="reading-section" style="margin-top:8px;" data-collapsible="publications" data-collapse-default="all" data-collapse-limit="{{ site.collapse_settings.publications_per_category | default: 2 }}">
+  <div class="section-line">
+    <h2>Publications</h2>
+    <div class="section-line__meta">
+      <span class="coauthor-note">&ldquo;*&rdquo; indicates co-first authors</span>
+      <span class="meta-dot">·</span>
+      <a target="_blank" rel="noopener noreferrer" href="https://scholar.google.com/citations?user=_RzS3uMAAAAJ&hl=en">Google Scholar ↗</a>
+      <button type="button" class="collapse-pill-btn" data-collapse-toggle="publications" aria-expanded="true" hidden>Collapse</button>
+    </div>
+  </div>
 
-  <div class="s-pub-groups">
-    <div class="s-pub-cat">Journal Articles</div>
-    {% bibliography --query @*[keywords~=journal] %}
+  <div class="module-box module-box--pubs wrs-pub-groups">
+    <div class="pub-group" data-pub-unit="article">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">Journal Articles</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=journal] %}
+    </div>
 
-    <div class="s-pub-cat">Conference Papers</div>
-    {% bibliography --query @*[keywords~=conference] %}
+    <div class="pub-group" data-pub-unit="paper">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">Conference Papers</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=conference] %}
+    </div>
 
     {% assign has_sub = 'submitted' | scholar_has_public_entries %}
     {% if has_sub %}
-    <div class="s-pub-cat">In Submission</div>
-    {% bibliography --query @*[keywords~=submitted] %}
+    <div class="pub-group" data-pub-unit="manuscript">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">In Submission</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=submitted] %}
+    </div>
     {% endif %}
   </div>
 </section>

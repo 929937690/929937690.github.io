@@ -1,27 +1,29 @@
 # Yuntao Li — Personal Website (`https://929937690.github.io`)
 
-Academic homepage built on Jekyll with a custom **`studio` (`Hybrid BD-1`)** editorial layout and BibTeX-driven publications powered by `jekyll-scholar`.
+Academic homepage built on Jekyll with a custom warm-alabaster & frosted-glass `studio` layout, self-hosted `Outfit` variable typography, live 3D autonomous-driving perception emblem, ambient ASCII ocean margin canvas, and BibTeX-driven publications powered by `jekyll-scholar`.
 
-`_bibliography/publications.bib` and `files/CV_YuntaoLi.pdf` are synced automatically from `cv-yuntaoli/` in the private `929937690/personal` repository via GitHub Actions — do not hand-edit them here.
+`_bibliography/publications.bib` and `files/CV_YuntaoLi.pdf` are synced automatically from `cv-yuntaoli/` in the private `929937690/personal` repository via GitHub Actions — edit canonical entries in `cv-yuntaoli/publications.bib`.
 
 ## Repository Structure
 
 | Path | Role |
 | :--- | :--- |
-| `_config.yml`, `_config_docker.yml` | Site configuration (`_config_docker.yml` overrides `url: ""` for local preview) |
-| `_layouts/studio.html` | **Hybrid BD-1** layout: warm alabaster palette (`#FAF8F4`) + persisted dark mode (`#141413`), sticky glass navbar, portrait hero, flanked section bars, publication cards, and responsive styling |
-| `_layouts/bib_entry.html` | Structured publication card template (`[1]..[n]` counter + venue badge gutter, serif title, bold `Y. Li` + `*` co-first authors, `DOI`/`Link`/`Code` pills, and inline BibTeX copy drawer) |
-| `_plugins/scholar_extras.rb` | Ruby 3.4 compatibility patches for `bibtex-ruby` 4.4.7, `blind` double-anonymous entry filter, inline `%` comment stripper, stable tie-breaking sort, and structured card Liquid filters |
+| `_config.yml`, `_config_docker.yml` | Site configuration, `collapse_settings` (initial News & Publications collapse limits), `paper_badges`, and 1-line `paper_summaries` |
+| `_layouts/studio.html` | Main layout: warm alabaster palette (`#FAF8F4`) + persisted dark mode (`#141413`), translucent frosted-glass navbar with Spotlight search (`Ctrl K` / `⌘K`), custom navigation dart + articulated robot-hand cursors, rounded module boxes, and rotating horizon footer |
+| `_layouts/bib_entry.html` | Structured publication entry template (inline venue & artifact badges, bold `Y. Li` + `*` co-first authors, 1-line paper summary, `PDF`/`DOI`/`Code` links, and inline BibTeX copy drawer) |
+| `_plugins/scholar_extras.rb` | Ruby 3.4 compatibility patches for `bibtex-ruby` 4.4.7, `blind` double-anonymous entry filter, inline `%` comment stripper, stable tie-breaking sort, paper summary/badge filters, and Git-derived `site_last_updated` date filter |
 | `_pages/` | `about.md` (`/`), `publications.html` (`/publications/`), `teaching.html` (`/teaching/`), `cv.md` (`/cv/`), and `404.md` (`/404.html`) |
+| `assets/js/academic-glass.js` | Interactive glass navigation, seamless 3D autonomous-driving perception & `ProbStar` safe-corridor `<canvas>` viewport, top-right News/Publications collapse controls, Spotlight search index, cursor orbit/wave, and rotating footer landscapes |
+| `assets/js/ascii-ocean.js` | Ambient ASCII humpback whale & ocean particle `<canvas>` swimming in the outer page margins |
+| `assets/fonts/` | Self-hosted `Outfit` variable font (`outfit-latin.woff2`, `outfit-latin-ext.woff2`, SIL OFL 1.1) |
 | `_bibliography/publications.bib` | Public bibliography synced from `cv-yuntaoli/publications.bib` (`blind` entries stripped) |
 | `files/CV_YuntaoLi.pdf` | Public CV PDF synced from `cv-yuntaoli/main.pdf` |
-| `files/papers/<bib-key>.pdf` | Optional local paper PDFs — dropping `<bib-key>.pdf` here automatically renders a `PDF ↗` button on that paper's card |
-| `images/` | Web-optimized Retina portrait (`profile.jpg`) and site favicons |
-| `assets/`, `_sass/vendor/font-awesome/` | Self-hosted Font Awesome and Academicons stylesheets/fonts |
+| `files/papers/<bib-key>.pdf` | Local official paper PDFs automatically linked on matching publication entries |
+| `images/` | Portrait (`profile.jpg`), custom SVG cursors (`images/cursors/`), rotating horizon backdrops (`images/footer/`), and favicons |
 
 ## Building Locally
 
-Using the shared Ruby 3.4 launcher (`~/.local/bin/jekyll-env`, configured in `~/Documents/work/tools/jekyll/`):
+Using the shared Ruby 3.4 launcher (`~/.local/bin/jekyll-env`, configured in `~/Documents/work/tools/envs/jekyll/`):
 
 ```bash
 jekyll-env bundle config set --local path 'vendor/bundle'

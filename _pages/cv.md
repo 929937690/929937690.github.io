@@ -31,18 +31,37 @@ redirect_from:
   </div>
 </section>
 
-<section class="s-sec">
-  <div class="s-flanked"><h2>Publications</h2></div>
-  <div class="s-pub-note-top">&ldquo;*&rdquo; indicates co-first authors</div>
-  <div class="s-pub-groups">
-    <div class="s-pub-cat">Journal Articles</div>
-    {% bibliography --query @*[keywords~=journal] %}
-    <div class="s-pub-cat">Conference Papers</div>
-    {% bibliography --query @*[keywords~=conference] %}
+<section class="reading-section">
+  <div class="section-line">
+    <h2>Publications</h2>
+    <div class="section-line__meta">
+      <span class="coauthor-note">&ldquo;*&rdquo; indicates co-first authors</span>
+    </div>
+  </div>
+  <div class="module-box module-box--pubs wrs-pub-groups">
+    <div class="pub-group" data-pub-unit="article">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">Journal Articles</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=journal] %}
+    </div>
+    <div class="pub-group" data-pub-unit="paper">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">Conference Papers</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=conference] %}
+    </div>
     {% assign has_sub = 'submitted' | scholar_has_public_entries %}
     {% if has_sub %}
-    <div class="s-pub-cat">In Submission</div>
-    {% bibliography --query @*[keywords~=submitted] %}
+    <div class="pub-group" data-pub-unit="manuscript">
+      <button type="button" class="pub-cat-bar" aria-expanded="true">
+        <span class="pub-cat-bar__title">In Submission</span>
+        <span class="pub-cat-bar__right"><span class="pub-cat-count"></span><svg class="pub-cat-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+      </button>
+      {% bibliography --query @*[keywords~=submitted] %}
+    </div>
     {% endif %}
   </div>
 </section>

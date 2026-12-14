@@ -231,6 +231,28 @@ module ScholarExtrasFilters
     %w[tran2025starv li2026quantitative li2025quantitative].include?(key.to_s)
   end
 
+  def scholar_paper_summary(key)
+    site = @context.registers[:site]
+    from_cfg = (site.config['paper_summaries'] || {})[key.to_s].to_s
+    return from_cfg unless from_cfg.empty?
+
+    ScholarExtras.field(ScholarExtras.raw_entry(site, key), 'summary').to_s
+  end
+
+  def scholar_extra_badges(key)
+    site = @context.registers[:site]
+    items = (site.config['paper_badges'] || {})[key.to_s]
+    return '' unless items.is_a?(Array)
+
+    items.map do |item|
+      lbl = (item['label'] || item).to_s.strip
+      next '' if lbl.empty?
+
+      kind = item.is_a?(Hash) && item['kind'] == 'artifact' ? ' venue-badge--artifact' : ''
+      %(<span class="venue-badge#{kind}">#{CGI.escapeHTML(lbl)}</span>)
+    end.join(' ')
+  end
+
   def scholar_has_public_entries(keyword)
     site = @context.registers[:site]
     cfg = site.config['scholar'] || {}
