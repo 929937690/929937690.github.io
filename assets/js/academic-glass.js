@@ -8,6 +8,9 @@
   const root = document.documentElement;
   const toggle = document.querySelector('.theme-toggle');
   const navLinks = Array.from(document.querySelectorAll('.glass-nav a[href^="#"]'));
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-glass-menu');
+  const mobileNavLinks = Array.from(document.querySelectorAll('#mobile-glass-menu a'));
   const indicator = document.querySelector('.glass-nav-indicator');
   const progress = document.querySelector('.reading-progress');
   const backToTop = document.getElementById('backToTop');
@@ -112,15 +115,52 @@
     });
   }
 
-  // 4. Sliding pill indicator + top reading progress + back-to-top visibility
+  // 4. Sliding pill indicator + mobile frosted-glass menu sync + scroll progress + back-to-top
+  function closeMobileMenu() {
+    if (!mobileMenu || !mobileMenuBtn) return;
+    mobileMenu.hidden = true;
+    mobileMenuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (mobileMenuBtn && mobileMenu) {
+    mobileMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const opening = mobileMenu.hidden;
+      mobileMenu.hidden = !opening;
+      mobileMenuBtn.setAttribute('aria-expanded', String(opening));
+    });
+    mobileNavLinks.forEach((mLink) => {
+      mLink.addEventListener('click', () => closeMobileMenu());
+    });
+    document.addEventListener('click', (e) => {
+      if (!mobileMenu.hidden && !mobileMenu.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+        closeMobileMenu();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !mobileMenu.hidden) closeMobileMenu();
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 679 && !mobileMenu.hidden) closeMobileMenu();
+    });
+  }
+
   function selectNavLink(link) {
-    if (!link || !indicator) return;
+    if (!link) return;
+    const activeHref = link.getAttribute('href');
     navLinks.forEach((item) => {
       if (item === link) item.setAttribute('aria-current', 'location');
       else item.removeAttribute('aria-current');
     });
-    indicator.style.width = `${link.offsetWidth}px`;
-    indicator.style.transform = `translateX(${link.offsetLeft}px)`;
+    mobileNavLinks.forEach((mItem) => {
+      const mHref = mItem.getAttribute('href');
+      if (activeHref && mHref && mHref.endsWith(activeHref)) mItem.setAttribute('aria-current', 'location');
+      else mItem.removeAttribute('aria-current');
+    });
+    if (indicator && link.offsetWidth > 0) {
+      indicator.style.width = `${link.offsetWidth}px`;
+      indicator.style.transform = `translateX(${link.offsetLeft}px)`;
+    }
   }
 
   let scrollQueued = false;
@@ -869,6 +909,7 @@
   const searchResults = document.getElementById('site-search-results');
   const searchCount = document.getElementById('site-search-count');
   const openSearchBtn = document.getElementById('open-search-btn');
+  const openSearchMobileBtn = document.getElementById('open-search-mobile-btn');
   const closeSearchBtn = document.getElementById('close-search-btn');
 
   if (searchDialog && searchInput && searchResults) {
@@ -1075,6 +1116,7 @@
     }
 
     function openSearch() {
+      closeMobileMenu();
       buildSearchIndex();
       if (!searchDialog.open) {
         searchInput.value = '';
@@ -1086,6 +1128,7 @@
     }
 
     if (openSearchBtn) openSearchBtn.addEventListener('click', openSearch);
+    if (openSearchMobileBtn) openSearchMobileBtn.addEventListener('click', openSearch);
     if (closeSearchBtn) closeSearchBtn.addEventListener('click', () => searchDialog.close());
     searchDialog.addEventListener('click', (e) => {
       if (e.target === searchDialog) searchDialog.close();

@@ -8,7 +8,7 @@ redirect_from:
 
 {% include base_path %}
 
-<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 18px;font-size:0.86rem;">
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:0 0 18px;font-size:0.86rem;">
   <a href="{{ base_path }}/">← Back to Home</a>
   <a class="s-btn s-btn--primary" href="{{ base_path }}/files/CV_YuntaoLi.pdf"><i class="fas fa-file-pdf" aria-hidden="true"></i> Download Full CV (PDF)</a>
 </div>
