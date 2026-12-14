@@ -10,6 +10,8 @@
 
 require 'bibtex'
 require 'cgi'
+require 'shellwords'
+require 'time'
 
 module BibTeX
   class Bibliography
@@ -241,6 +243,31 @@ module ScholarExtrasFilters
       kw = ScholarExtras.field(blk, 'keywords').to_s
       kw.include?(keyword.to_s) && kw !~ /\bblind\b/i
     end
+  end
+
+  # Returns the latest Git commit date across this website repo and (when
+  # present locally) ../cv-yuntaoli, or ENV['SITE_LAST_UPDATED'] set by CI.
+  # Using Git commit timestamps prevents scheduled daily rebuilds from
+  # advancing the displayed date when no content changed.
+  def site_last_updated(_input = nil)
+    env_val = ENV['SITE_LAST_UPDATED'].to_s.strip
+    return env_val unless env_val.empty?
+
+    site = @context.registers[:site]
+    timestamps = []
+    site_ts = `git -C #{site.source.shellescape} log -1 --format=%ct 2>/dev/null`.strip
+    timestamps << site_ts.to_i unless site_ts.empty?
+
+    parent_cv = File.expand_path('../cv-yuntaoli', site.source)
+    if Dir.exist?(parent_cv)
+      parent_dir = File.dirname(parent_cv)
+      cv_ts = `git -C #{parent_dir.shellescape} log -1 --format=%ct -- cv-yuntaoli 2>/dev/null`.strip
+      timestamps << cv_ts.to_i unless cv_ts.empty?
+    end
+
+    latest = timestamps.max
+    t = latest && latest.positive? ? Time.at(latest).localtime : site.time
+    t.strftime('%B %-d, %Y')
   end
 end
 

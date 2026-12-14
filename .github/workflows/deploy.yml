@@ -62,6 +62,12 @@ jobs:
 
           mkdir -p files
           cp personal-repo/cv-yuntaoli/main.pdf files/CV_YuntaoLi.pdf
+
+          site_ts=$(git log -1 --format="%ct")
+          cv_ts=$(git -C personal-repo log -1 --format="%ct" -- cv-yuntaoli)
+          max_ts=$(( ${site_ts:-0} > ${cv_ts:-0} ? ${site_ts:-0} : ${cv_ts:-0} ))
+          echo "SITE_LAST_UPDATED=$(TZ=America/New_York date -d "@$max_ts" '+%B %-d, %Y')" >> "$GITHUB_ENV"
+
           rm -rf personal-repo
 
       - name: Set up Ruby
